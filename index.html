@@ -72,7 +72,7 @@
         </div>
         <div>
           <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">EVCharge Indonesia</h1>
-          <p class="text-xs text-navy-100">Fast Charging Eksklusif Motor & SPKLU Mobil Listrik Se-Indonesia</p>
+          <p class="text-xs text-navy-100">SPKLU R2 PLN, Fast Charging Motor & SPKLU Mobil Listrik (Non-Swap)</p>
         </div>
       </div>
 
@@ -82,7 +82,7 @@
           <input
             id="searchInput"
             type="text"
-            placeholder="Cari kota, lokasi, MAKA, Polytron, Alva, Daya Green..."
+            placeholder="Cari kota, lokasi, PLN R2, MAKA, Polytron, Alva, Voltron..."
             class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm font-medium bg-white text-slate-900 placeholder:text-slate-500 rounded-xl border border-white focus:outline-none focus:ring-2 focus:ring-amber-400"
           />
         </div>
@@ -133,10 +133,10 @@
         </button>
       </div>
 
-      <!-- Row 2: Step 2 - Merk Kendaraan -->
+      <!-- Row 2: Step 2 - Merk Kendaraan / Jaringan -->
       <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-0.5">
         <span id="brandStepLabel" class="text-[11px] font-extrabold uppercase tracking-wider text-navy-800 bg-navy-50 border border-navy-200 px-2.5 py-1 rounded-lg shrink-0">
-          2. Pilih Merk:
+          2. Pilih Merk / Jaringan:
         </span>
         <div id="brandPillsContainer" class="flex items-center gap-1.5"></div>
       </div>
@@ -203,10 +203,12 @@
   </nav>
 
   <script>
-    const STORAGE_KEY_STATIONS = "evcharge_id_stations_v3";
+    const STORAGE_KEY_STATIONS = "evcharge_id_stations_v4";
     const STORAGE_KEY_GAS_URL = "evcharge_id_gas_url_v3";
 
+    // Filter kategori/merk untuk Motor Listrik (termasuk SPKLU R2 PLN Multi-Merk + 3 Fast Charging Eksklusif)
     const MOTOR_BRANDS = [
+      "PLN SPKLU R2 (Multi-Merk)",
       "MAKA Fast Charging",
       "Polytron Fast Charging",
       "Alva Fast Charging"
@@ -224,33 +226,49 @@
       "Kia"
     ];
 
+    // Seluruh vendor charging station non-swap battery (SPBKLU dikecualikan)
     const ALL_VENDORS = [
+      "PLN SPKLU R2",
       "MAKA Fast Charging",
       "Polytron Fast Charging",
       "ALVA Boost Charge",
-      "Daya Green",
-      "ChargeIn",
-      "Starvo",
       "PLN SPKLU",
       "Voltron",
       "Pertamina",
       "Shell Recharge",
       "Astra Otopower",
+      "Daya Green",
+      "Starvo",
+      "ChargeIn",
+      "Terra Charge",
       "Casion",
       "Medco Power",
       "Utomo Charge+",
       "EVCuzz",
-      "B&B Charge",
-      "Hyundai Charging",
-      "Wuling Charging",
-      "BYD Charging"
+      "B&B Charge"
     ];
 
-    // =========================================================================
-    // FULL DATABASE: 39 MAKA + 21 ALVA + 35 POLYTRON + SPKLU MOBIL LISTRIK
-    // =========================================================================
     const DEFAULT_STATIONS = [
-      // --- 39 LOKASI MAKA FAST CHARGING (EKSKLUSIF MAKA) ---
+      // === SPKLU R2 PLN MOTOR LISTRIK (MULTI-MERK / KOMPATIBEL MOTOR PLUG-IN) ===
+      { id: "pln-r2-01", name: "SPKLU R2 PLN UID Jakarta Raya (Gambir)", vendor: "PLN SPKLU R2", city: "Jakarta Pusat", address: "Jl. M.I. Ridwan Rais No. 1, Gambir, Jakarta Pusat", lat: -6.1815, lng: 106.8318, vehicles: ["Motor"], brands: ["PLN SPKLU R2 (Multi-Merk)"], exclusiveBrand: false, connector: "AC R2 / Schuko (PLN Mobile)", powerKw: 3.7, isFast: false },
+      { id: "pln-r2-02", name: "SPKLU R2 PLN ULP Kebayoran Baru", vendor: "PLN SPKLU R2", city: "Jakarta Selatan", address: "Jl. Sisingamangaraja No. 1, Kebayoran Baru, Jakarta Selatan", lat: -6.2358, lng: 106.7985, vehicles: ["Motor"], brands: ["PLN SPKLU R2 (Multi-Merk)"], exclusiveBrand: false, connector: "AC R2 / Schuko (PLN Mobile)", powerKw: 3.7, isFast: false },
+      { id: "pln-r2-03", name: "SPKLU R2 PLN ULP Cengkareng", vendor: "PLN SPKLU R2", city: "Jakarta Barat", address: "Jl. Outer Ring Road No. 88, Cengkareng, Jakarta Barat", lat: -6.1482, lng: 106.7324, vehicles: ["Motor"], brands: ["PLN SPKLU R2 (Multi-Merk)"], exclusiveBrand: false, connector: "AC R2 / Schuko (PLN Mobile)", powerKw: 3.7, isFast: false },
+      { id: "pln-r2-04", name: "SPKLU R2 PLN ULP Tanjung Priok", vendor: "PLN SPKLU R2", city: "Jakarta Utara", address: "Jl. Yos Sudarso No. 12, Tanjung Priok, Jakarta Utara", lat: -6.1245, lng: 106.8862, vehicles: ["Motor"], brands: ["PLN SPKLU R2 (Multi-Merk)"], exclusiveBrand: false, connector: "AC R2 / Schuko (PLN Mobile)", powerKw: 3.7, isFast: false },
+      { id: "pln-r2-05", name: "SPKLU R2 PLN ULP Jatinegara", vendor: "PLN SPKLU R2", city: "Jakarta Timur", address: "Jl. Bekasi Barat Raya No. 25, Jatinegara, Jakarta Timur", lat: -6.2154, lng: 106.8685, vehicles: ["Motor"], brands: ["PLN SPKLU R2 (Multi-Merk)"], exclusiveBrand: false, connector: "AC R2 / Schuko (PLN Mobile)", powerKw: 3.7, isFast: false },
+      { id: "pln-r2-06", name: "SPKLU R2 PLN UP3 Cikokol Tangerang", vendor: "PLN SPKLU R2", city: "Tangerang", address: "Jl. Jenderal Sudirman No. 15, Cikokol, Kota Tangerang", lat: -6.1912, lng: 106.6328, vehicles: ["Motor"], brands: ["PLN SPKLU R2 (Multi-Merk)"], exclusiveBrand: false, connector: "AC R2 / Schuko (PLN Mobile)", powerKw: 3.7, isFast: false },
+      { id: "pln-r2-07", name: "SPKLU R2 PLN ULP Serpong", vendor: "PLN SPKLU R2", city: "Tangerang Selatan", address: "Jl. Raya Serpong KM 7, Pakualam, Serpong Utara", lat: -6.2524, lng: 106.6512, vehicles: ["Motor"], brands: ["PLN SPKLU R2 (Multi-Merk)"], exclusiveBrand: false, connector: "AC R2 / Schuko (PLN Mobile)", powerKw: 3.7, isFast: false },
+      { id: "pln-r2-08", name: "SPKLU R2 PLN UP3 Depok", vendor: "PLN SPKLU R2", city: "Depok", address: "Jl. Siliwangi No. 19, Pancoran Mas, Kota Depok", lat: -6.3985, lng: 106.8245, vehicles: ["Motor"], brands: ["PLN SPKLU R2 (Multi-Merk)"], exclusiveBrand: false, connector: "AC R2 / Schuko (PLN Mobile)", powerKw: 3.7, isFast: false },
+      { id: "pln-r2-09", name: "SPKLU R2 PLN UP3 Bekasi", vendor: "PLN SPKLU R2", city: "Bekasi", address: "Jl. Ir. H. Juanda No. 180, Margahayu, Bekasi Timur", lat: -6.2452, lng: 107.0012, vehicles: ["Motor"], brands: ["PLN SPKLU R2 (Multi-Merk)"], exclusiveBrand: false, connector: "AC R2 / Schuko (PLN Mobile)", powerKw: 3.7, isFast: false },
+      { id: "pln-r2-10", name: "SPKLU R2 PLN UP3 Bogor", vendor: "PLN SPKLU R2", city: "Bogor", address: "Jl. Jenderal Sudirman No. 32, Pabaton, Bogor Tengah", lat: -6.5892, lng: 106.7985, vehicles: ["Motor"], brands: ["PLN SPKLU R2 (Multi-Merk)"], exclusiveBrand: false, connector: "AC R2 / Schuko (PLN Mobile)", powerKw: 3.7, isFast: false },
+      { id: "pln-r2-11", name: "SPKLU R2 PLN UID Jawa Barat (Bandung)", vendor: "PLN SPKLU R2", city: "Bandung", address: "Jl. Cikapundung Barat No. 2, Braga, Sumur Bandung", lat: -6.9175, lng: 107.6098, vehicles: ["Motor"], brands: ["PLN SPKLU R2 (Multi-Merk)"], exclusiveBrand: false, connector: "AC R2 / Schuko (PLN Mobile)", powerKw: 3.7, isFast: false },
+      { id: "pln-r2-12", name: "SPKLU R2 PLN UID Jawa Tengah & DIY (Semarang)", vendor: "PLN SPKLU R2", city: "Semarang", address: "Jl. Teuku Umar No. 47, Jatingaleh, Candisari, Semarang", lat: -7.0285, lng: 110.4182, vehicles: ["Motor"], brands: ["PLN SPKLU R2 (Multi-Merk)"], exclusiveBrand: false, connector: "AC R2 / Schuko (PLN Mobile)", powerKw: 3.7, isFast: false },
+      { id: "pln-r2-13", name: "SPKLU R2 PLN ULP Yogyakarta Kota", vendor: "PLN SPKLU R2", city: "Yogyakarta", address: "Jl. Jenderal Sudirman No. 72, Kotabaru, Gondokusuman", lat: -7.7852, lng: 110.3735, vehicles: ["Motor"], brands: ["PLN SPKLU R2 (Multi-Merk)"], exclusiveBrand: false, connector: "AC R2 / Schuko (PLN Mobile)", powerKw: 3.7, isFast: false },
+      { id: "pln-r2-14", name: "SPKLU R2 PLN UID Jawa Timur (Surabaya)", vendor: "PLN SPKLU R2", city: "Surabaya", address: "Jl. Embong Trengguli No. 19-21, Embong Kaliasin, Genteng", lat: -7.2624, lng: 112.7425, vehicles: ["Motor"], brands: ["PLN SPKLU R2 (Multi-Merk)"], exclusiveBrand: false, connector: "AC R2 / Schuko (PLN Mobile)", powerKw: 3.7, isFast: false },
+      { id: "pln-r2-15", name: "SPKLU R2 PLN UID Bali (Denpasar)", vendor: "PLN SPKLU R2", city: "Denpasar", address: "Jl. Letda Tantular No. 1, Dangin Puri Klod, Denpasar Timur", lat: -8.6785, lng: 115.2264, vehicles: ["Motor"], brands: ["PLN SPKLU R2 (Multi-Merk)"], exclusiveBrand: false, connector: "AC R2 / Schuko (PLN Mobile)", powerKw: 3.7, isFast: false },
+      { id: "pln-r2-16", name: "SPKLU R2 PLN UID Sumatera Utara (Medan)", vendor: "PLN SPKLU R2", city: "Medan", address: "Jl. K.L. Yos Sudarso No. 284, Glugur Kota, Medan Barat", lat: 3.6054, lng: 98.6725, vehicles: ["Motor"], brands: ["PLN SPKLU R2 (Multi-Merk)"], exclusiveBrand: false, connector: "AC R2 / Schuko (PLN Mobile)", powerKw: 3.7, isFast: false },
+      { id: "pln-r2-17", name: "SPKLU R2 PLN UID Sulselrabar (Makassar)", vendor: "PLN SPKLU R2", city: "Makassar", address: "Jl. Hertasning No. 1, Tidung, Rappocini, Makassar", lat: -5.1654, lng: 119.4425, vehicles: ["Motor"], brands: ["PLN SPKLU R2 (Multi-Merk)"], exclusiveBrand: false, connector: "AC R2 / Schuko (PLN Mobile)", powerKw: 3.7, isFast: false },
+
+      // === 39 LOKASI MAKA FAST CHARGING (EKSKLUSIF MAKA) ===
       { id: "maka-01", name: "MAKA Showroom & Fast Charging Radio Dalam", vendor: "MAKA Fast Charging", city: "Jakarta Selatan", address: "Jl. Radio Dalam Raya No. 12, Kebayoran Baru", lat: -6.2564, lng: 106.7902, vehicles: ["Motor"], brands: ["MAKA Fast Charging"], exclusiveBrand: true, connector: "MAKA Fast Port DC", powerKw: 15, isFast: true },
       { id: "maka-02", name: "MAKA Fast Charging Marbella Kemang", vendor: "MAKA Fast Charging", city: "Jakarta Selatan", address: "Jl. Kemang Raya No. 127, Mampang Prapatan", lat: -6.2736, lng: 106.8148, vehicles: ["Motor"], brands: ["MAKA Fast Charging"], exclusiveBrand: true, connector: "MAKA Fast Port DC", powerKw: 15, isFast: true },
       { id: "maka-03", name: "MAKA Fast Charging Hotel Kartika Chandra", vendor: "MAKA Fast Charging", city: "Jakarta Selatan", address: "Jl. Jend. Gatot Subroto Kav. 18-20, Kuningan", lat: -6.2242, lng: 106.8194, vehicles: ["Motor"], brands: ["MAKA Fast Charging"], exclusiveBrand: true, connector: "MAKA Fast Port DC", powerKw: 15, isFast: true },
@@ -291,7 +309,7 @@
       { id: "maka-38", name: "MAKA Fast Charging Bekasi Barat", vendor: "MAKA Fast Charging", city: "Bekasi", address: "Jl. Jend. Ahmad Yani No. 28, Marga Jaya, Bekasi Selatan", lat: -6.2471, lng: 106.9923, vehicles: ["Motor"], brands: ["MAKA Fast Charging"], exclusiveBrand: true, connector: "MAKA Fast Port DC", powerKw: 15, isFast: true },
       { id: "maka-39", name: "MAKA Fast Charging Harapan Indah Bekasi", vendor: "MAKA Fast Charging", city: "Bekasi", address: "Jl. Harapan Indah Boulevard Blok RV1, Medan Satria", lat: -6.1864, lng: 106.9742, vehicles: ["Motor"], brands: ["MAKA Fast Charging"], exclusiveBrand: true, connector: "MAKA Fast Port DC", powerKw: 15, isFast: true },
 
-      // --- 21 LOKASI ALVA FAST CHARGING / BOOST CHARGE (EKSKLUSIF ALVA) ---
+      // === 21 LOKASI ALVA FAST CHARGING / BOOST CHARGE (EKSKLUSIF ALVA) ===
       { id: "alva-01", name: "ALVA Experience Centre SCBD", vendor: "ALVA Boost Charge", city: "Jakarta Selatan", address: "Kawasan SCBD Lot 6, Jl. Jend. Sudirman, Kebayoran Baru", lat: -6.2248, lng: 106.8091, vehicles: ["Motor"], brands: ["Alva Fast Charging"], exclusiveBrand: true, connector: "ALVA Boost Charge Connector", powerKw: 10, isFast: true },
       { id: "alva-02", name: "ALVA Experience Centre Kelapa Gading", vendor: "ALVA Boost Charge", city: "Jakarta Utara", address: "Jl. Boulevard Raya Blok QA1, Kelapa Gading", lat: -6.1582, lng: 106.9054, vehicles: ["Motor"], brands: ["Alva Fast Charging"], exclusiveBrand: true, connector: "ALVA Boost Charge Connector", powerKw: 10, isFast: true },
       { id: "alva-03", name: "ALVA Experience Centre South City Pondok Cabe", vendor: "ALVA Boost Charge", city: "Tangerang Selatan", address: "Jl. Raya South City, Pondok Cabe Udik, Pamulang", lat: -6.3428, lng: 106.7436, vehicles: ["Motor"], brands: ["Alva Fast Charging"], exclusiveBrand: true, connector: "ALVA Boost Charge Connector", powerKw: 10, isFast: true },
@@ -314,7 +332,7 @@
       { id: "alva-20", name: "ALVA Boost Charge Pizza Hut Danau Sunter", vendor: "ALVA Boost Charge", city: "Jakarta Utara", address: "Jl. Danau Sunter Utara Blok R No. 35, Sunter Agung", lat: -6.1395, lng: 106.8662, vehicles: ["Motor"], brands: ["Alva Fast Charging"], exclusiveBrand: true, connector: "ALVA Boost Charge Connector", powerKw: 10, isFast: true },
       { id: "alva-21", name: "ALVA Boost Charge 3 Cooks Cafe Bekasi", vendor: "ALVA Boost Charge", city: "Bekasi", address: "Jl. Raya Pekayon No. 29, Pekayon Jaya, Bekasi Selatan", lat: -6.2634, lng: 106.9852, vehicles: ["Motor"], brands: ["Alva Fast Charging"], exclusiveBrand: true, connector: "ALVA Boost Charge Connector", powerKw: 10, isFast: true },
 
-      // --- 35 LOKASI POLYTRON FAST CHARGING SE-INDONESIA (EKSKLUSIF POLYTRON) ---
+      // === 35 LOKASI POLYTRON FAST CHARGING SE-INDONESIA (EKSKLUSIF POLYTRON) ===
       { id: "poly-01", name: "Polytron EV Fast Charging Slipi", vendor: "Polytron Fast Charging", city: "Jakarta Barat", address: "Jl. KS Tubun No. 55, Slipi, Palmerah", lat: -6.1951, lng: 106.8019, vehicles: ["Motor"], brands: ["Polytron Fast Charging"], exclusiveBrand: true, connector: "Polytron Fast Port", powerKw: 12, isFast: true },
       { id: "poly-02", name: "Polytron Fast Charging Iskandar Muda", vendor: "Polytron Fast Charging", city: "Jakarta Selatan", address: "Jl. Sultan Iskandar Muda No. 29, Kebayoran Lama", lat: -6.2454, lng: 106.7832, vehicles: ["Motor"], brands: ["Polytron Fast Charging"], exclusiveBrand: true, connector: "Polytron Fast Port", powerKw: 12, isFast: true },
       { id: "poly-03", name: "Polytron Fast Charging Kelapa Gading", vendor: "Polytron Fast Charging", city: "Jakarta Utara", address: "Jl. Boulevard Raya Blok LB3, Kelapa Gading", lat: -6.1612, lng: 106.9012, vehicles: ["Motor"], brands: ["Polytron Fast Charging"], exclusiveBrand: true, connector: "Polytron Fast Port", powerKw: 12, isFast: true },
@@ -351,18 +369,21 @@
       { id: "poly-34", name: "Polytron Fast Charging Pontianak", vendor: "Polytron Fast Charging", city: "Pontianak", address: "Jl. Jenderal Ahmad Yani No. 96, Bansir Laut, Pontianak Tenggara", lat: -0.0485, lng: 109.3452, vehicles: ["Motor"], brands: ["Polytron Fast Charging"], exclusiveBrand: true, connector: "Polytron Fast Port", powerKw: 12, isFast: true },
       { id: "poly-35", name: "Polytron Fast Charging Makassar", vendor: "Polytron Fast Charging", city: "Makassar", address: "Jl. AP Pettarani No. 62, Tamamaung, Panakkukang, Makassar", lat: -5.1524, lng: 119.4352, vehicles: ["Motor"], brands: ["Polytron Fast Charging"], exclusiveBrand: true, connector: "Polytron Fast Port", powerKw: 12, isFast: true },
 
-      // --- SPKLU MOBIL LISTRIK (DAYA GREEN, STARVO, CHARGEIN, PLN, VOLTRON, SHELL, DLL) ---
-      { id: "car-01", name: "Daya Green EV Charging Hub SCBD", vendor: "Daya Green", city: "Jakarta Selatan", address: "Kawasan SCBD Lot 8, Jl. Jend. Sudirman", lat: -6.2255, lng: 106.8085, vehicles: ["Mobil"], brands: ["Hyundai", "BYD", "Wuling", "Chery", "MG", "BMW"], exclusiveBrand: false, connector: "CCS2 DC / Type 2 AC", powerKw: 60, isFast: true },
-      { id: "car-02", name: "Daya Green Fast Charging Kemayoran", vendor: "Daya Green", city: "Jakarta Pusat", address: "Jl. Benyamin Sueb, Pademangan, Kemayoran", lat: -6.1558, lng: 106.8512, vehicles: ["Mobil"], brands: ["BYD", "Hyundai", "Chery", "Wuling", "Neta"], exclusiveBrand: false, connector: "CCS2 DC / Type 2 AC", powerKw: 50, isFast: true },
-      { id: "car-03", name: "Starvo EV Charging Alam Sutera", vendor: "Starvo", city: "Tangerang Selatan", address: "Mall @ Alam Sutera, Jl. Jalur Sutera Barat", lat: -6.2231, lng: 106.6527, vehicles: ["Mobil"], brands: ["Hyundai", "BYD", "Wuling", "Chery", "MG", "Kia"], exclusiveBrand: false, connector: "CCS2 DC / Type 2 AC", powerKw: 60, isFast: true },
-      { id: "car-04", name: "ChargeIn SPKLU Senayan City", vendor: "ChargeIn", city: "Jakarta Pusat", address: "Jl. Asia Afrika Lot. 19, Gelora", lat: -6.2271, lng: 106.7975, vehicles: ["Mobil"], brands: ["Hyundai", "BMW", "MG", "BYD", "Mercedes-Benz"], exclusiveBrand: false, connector: "CCS2 DC / Type 2 AC", powerKw: 50, isFast: true },
-      { id: "car-05", name: "PLN SPKLU Ultra Fast Rest Area KM 57", vendor: "PLN SPKLU", city: "Karawang", address: "Rest Area Tol Jakarta - Cikampek KM 57A", lat: -6.3489, lng: 107.3621, vehicles: ["Mobil"], brands: ["Hyundai", "Wuling", "BYD", "Chery", "MG", "Kia", "Neta"], exclusiveBrand: false, connector: "CCS2 DC / CHAdeMO", powerKw: 200, isFast: true },
-      { id: "car-06", name: "Voltron SPKLU Pondok Indah Mall", vendor: "Voltron", city: "Jakarta Selatan", address: "Jl. Metro Pondok Indah, Kebayoran Lama", lat: -6.2654, lng: 106.7844, vehicles: ["Mobil"], brands: ["BYD", "Hyundai", "Wuling", "Chery", "Mercedes-Benz"], exclusiveBrand: false, connector: "CCS2 DC / Type 2 AC", powerKw: 60, isFast: true },
-      { id: "car-07", name: "Shell Recharge SPBU Antasari", vendor: "Shell Recharge", city: "Jakarta Selatan", address: "Jl. Pangeran Antasari No. 1, Cilandak", lat: -6.2615, lng: 106.8034, vehicles: ["Mobil"], brands: ["Hyundai", "BMW", "BYD", "Wuling", "MG"], exclusiveBrand: false, connector: "CCS2 DC", powerKw: 60, isFast: true },
-      { id: "car-08", name: "Pertamina Green Energy Station Kuningan", vendor: "Pertamina", city: "Jakarta Selatan", address: "Jl. HR Rasuna Said, Kuningan", lat: -6.2225, lng: 106.8321, vehicles: ["Mobil"], brands: ["Hyundai", "Wuling", "BYD", "Chery"], exclusiveBrand: false, connector: "CCS2 DC / Type 2 AC", powerKw: 50, isFast: true },
-      { id: "car-09", name: "Astra Otopower BSD City", vendor: "Astra Otopower", city: "Tangerang Selatan", address: "Jl. BSD Grand Boulevard, Serpong", lat: -6.3019, lng: 106.6485, vehicles: ["Mobil"], brands: ["BYD", "Wuling", "Hyundai", "Chery", "Neta"], exclusiveBrand: false, connector: "CCS2 DC / Type 2 AC", powerKw: 60, isFast: true },
-      { id: "car-10", name: "Utomo Charge+ Menara Thamrin", vendor: "Utomo Charge+", city: "Jakarta Pusat", address: "Jl. M.H. Thamrin Kav. 3, Tanah Abang", lat: -6.1852, lng: 106.8229, vehicles: ["Mobil"], brands: ["Hyundai", "BYD", "BMW", "Mercedes-Benz", "Wuling"], exclusiveBrand: false, connector: "CCS2 DC / Type 2 AC", powerKw: 50, isFast: true },
-      { id: "car-11", name: "EVCuzz Charging Station Cilandak Town Square", vendor: "EVCuzz", city: "Jakarta Selatan", address: "Jl. TB Simatupang Kav. 17, Cilandak", lat: -6.2924, lng: 106.7981, vehicles: ["Mobil"], brands: ["Hyundai", "Wuling", "BYD", "MG"], exclusiveBrand: false, connector: "Type 2 AC / CCS2 DC", powerKw: 22, isFast: true }
+      // === SELURUH VENDOR CHARGING STATION MOBIL LISTRIK (NON-SWAP BATTERY) ===
+      { id: "car-01", name: "PLN SPKLU Ultra Fast Rest Area KM 57", vendor: "PLN SPKLU", city: "Karawang", address: "Rest Area Tol Jakarta - Cikampek KM 57A", lat: -6.3489, lng: 107.3621, vehicles: ["Mobil"], brands: ["Hyundai", "Wuling", "BYD", "Chery", "MG", "Kia", "Neta"], exclusiveBrand: false, connector: "CCS2 DC / CHAdeMO", powerKw: 200, isFast: true },
+      { id: "car-02", name: "Voltron SPKLU Pondok Indah Mall", vendor: "Voltron", city: "Jakarta Selatan", address: "Jl. Metro Pondok Indah, Kebayoran Lama", lat: -6.2654, lng: 106.7844, vehicles: ["Mobil"], brands: ["BYD", "Hyundai", "Wuling", "Chery", "Mercedes-Benz"], exclusiveBrand: false, connector: "CCS2 DC / Type 2 AC", powerKw: 60, isFast: true },
+      { id: "car-03", name: "Pertamina Green Energy Station Kuningan", vendor: "Pertamina", city: "Jakarta Selatan", address: "Jl. HR Rasuna Said, Kuningan", lat: -6.2225, lng: 106.8321, vehicles: ["Mobil"], brands: ["Hyundai", "Wuling", "BYD", "Chery"], exclusiveBrand: false, connector: "CCS2 DC / Type 2 AC", powerKw: 50, isFast: true },
+      { id: "car-04", name: "Shell Recharge SPBU Antasari", vendor: "Shell Recharge", city: "Jakarta Selatan", address: "Jl. Pangeran Antasari No. 1, Cilandak", lat: -6.2615, lng: 106.8034, vehicles: ["Mobil"], brands: ["Hyundai", "BMW", "BYD", "Wuling", "MG"], exclusiveBrand: false, connector: "CCS2 DC", powerKw: 60, isFast: true },
+      { id: "car-05", name: "Astra Otopower BSD City", vendor: "Astra Otopower", city: "Tangerang Selatan", address: "Jl. BSD Grand Boulevard, Serpong", lat: -6.3019, lng: 106.6485, vehicles: ["Mobil"], brands: ["BYD", "Wuling", "Hyundai", "Chery", "Neta"], exclusiveBrand: false, connector: "CCS2 DC / Type 2 AC", powerKw: 60, isFast: true },
+      { id: "car-06", name: "Daya Green EV Charging Hub SCBD", vendor: "Daya Green", city: "Jakarta Selatan", address: "Kawasan SCBD Lot 8, Jl. Jend. Sudirman", lat: -6.2255, lng: 106.8085, vehicles: ["Mobil"], brands: ["Hyundai", "BYD", "Wuling", "Chery", "MG", "BMW"], exclusiveBrand: false, connector: "CCS2 DC / Type 2 AC", powerKw: 60, isFast: true },
+      { id: "car-07", name: "Starvo EV Charging Alam Sutera", vendor: "Starvo", city: "Tangerang Selatan", address: "Mall @ Alam Sutera, Jl. Jalur Sutera Barat", lat: -6.2231, lng: 106.6527, vehicles: ["Mobil"], brands: ["Hyundai", "BYD", "Wuling", "Chery", "MG", "Kia"], exclusiveBrand: false, connector: "CCS2 DC / Type 2 AC", powerKw: 60, isFast: true },
+      { id: "car-08", name: "ChargeIn SPKLU Senayan City", vendor: "ChargeIn", city: "Jakarta Pusat", address: "Jl. Asia Afrika Lot. 19, Gelora", lat: -6.2271, lng: 106.7975, vehicles: ["Mobil"], brands: ["Hyundai", "BMW", "MG", "BYD", "Mercedes-Benz"], exclusiveBrand: false, connector: "CCS2 DC / Type 2 AC", powerKw: 50, isFast: true },
+      { id: "car-09", name: "Terra Charge Station Tanah Abang", vendor: "Terra Charge", city: "Jakarta Pusat", address: "Jl. Kebon Kacang Raya, Tanah Abang, Jakarta Pusat", lat: -6.1942, lng: 106.8195, vehicles: ["Mobil"], brands: ["Hyundai", "BYD", "Wuling", "Chery", "MG"], exclusiveBrand: false, connector: "Type 2 AC / CCS2 DC", powerKw: 44, isFast: true },
+      { id: "car-10", name: "Casion Charging Station Cilandak Town Square", vendor: "Casion", city: "Jakarta Selatan", address: "Jl. TB Simatupang Kav. 17, Cilandak", lat: -6.2924, lng: 106.7981, vehicles: ["Mobil"], brands: ["Hyundai", "Wuling", "BYD", "BMW", "Kia"], exclusiveBrand: false, connector: "Type 2 AC", powerKw: 22, isFast: false },
+      { id: "car-11", name: "Medco Power EV Charger The Energy Building", vendor: "Medco Power", city: "Jakarta Selatan", address: "Jl. Jend. Sudirman Kav. 52-53, SCBD", lat: -6.2268, lng: 106.8065, vehicles: ["Mobil"], brands: ["Hyundai", "BMW", "Mercedes-Benz", "BYD"], exclusiveBrand: false, connector: "CCS2 DC / Type 2 AC", powerKw: 60, isFast: true },
+      { id: "car-12", name: "Utomo Charge+ Menara Thamrin", vendor: "Utomo Charge+", city: "Jakarta Pusat", address: "Jl. M.H. Thamrin Kav. 3, Tanah Abang", lat: -6.1852, lng: 106.8229, vehicles: ["Mobil"], brands: ["Hyundai", "BYD", "BMW", "Mercedes-Benz", "Wuling"], exclusiveBrand: false, connector: "CCS2 DC / Type 2 AC", powerKw: 50, isFast: true },
+      { id: "car-13", name: "EVCuzz Charging Station PIK Avenue", vendor: "EVCuzz", city: "Jakarta Utara", address: "Jl. Pantai Indah Kapuk Boulevard, Penjaringan", lat: -6.1095, lng: 106.7412, vehicles: ["Mobil"], brands: ["Hyundai", "Wuling", "BYD", "MG"], exclusiveBrand: false, connector: "Type 2 AC / CCS2 DC", powerKw: 22, isFast: true },
+      { id: "car-14", name: "B&B Charge Station Kemang", vendor: "B&B Charge", city: "Jakarta Selatan", address: "Jl. Kemang Raya No. 40, Bangka, Mampang Prapatan", lat: -6.2658, lng: 106.8152, vehicles: ["Mobil"], brands: ["Hyundai", "Wuling", "BYD", "Chery"], exclusiveBrand: false, connector: "Type 2 AC", powerKw: 22, isFast: false }
     ];
 
     let stationsData = [];
@@ -454,12 +475,12 @@
       let list = [...MOTOR_BRANDS, ...CAR_BRANDS];
       if (selectedVehicle === "Motor") {
         list = MOTOR_BRANDS;
-        label.textContent = "2. Merk Motor (Eksklusif):";
+        label.textContent = "2. Motor (PLN R2 & Eksklusif):";
       } else if (selectedVehicle === "Mobil") {
         list = CAR_BRANDS;
         label.textContent = "2. Merk Mobil:";
       } else {
-        label.textContent = "2. Semua Merk:";
+        label.textContent = "2. Semua Merk / Jaringan:";
       }
 
       const allActive = selectedBrand === "all";
