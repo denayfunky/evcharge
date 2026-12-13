@@ -32,8 +32,6 @@
     };
   </script>
 
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <style>
@@ -59,7 +57,7 @@
         </div>
         <div>
           <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">EVCharge Indonesia</h1>
-          <p class="text-xs text-navy-100">Direktori Charger Motor & Mobil Listrik Terintegrasi Se-Indonesia</p>
+          <p class="text-xs text-navy-100">Direktori Charger Motor & Mobil Listrik Terintegrasi Google Maps</p>
         </div>
       </div>
 
@@ -69,7 +67,7 @@
           <input
             id="searchInput"
             type="text"
-            placeholder="Cari kota, lokasi, Daya Green, MAKA, Polytron..."
+            placeholder="Cari kota, lokasi, MAKA, Polytron, Alva, Daya Green..."
             class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm font-medium bg-white text-slate-900 placeholder:text-slate-500 rounded-xl border border-white focus:outline-none focus:ring-2 focus:ring-amber-400"
           />
         </div>
@@ -143,9 +141,41 @@
       <div id="stationsContainer" class="flex-1 overflow-y-auto custom-scrollbar p-3.5 space-y-3 pb-20 lg:pb-4"></div>
     </section>
 
-    <!-- Right Map -->
-    <section id="mapPanel" class="hidden lg:block flex-1 h-full relative bg-slate-200">
-      <div id="map" class="w-full h-full z-0"></div>
+    <!-- Right Map: Full Google Maps -->
+    <section id="mapPanel" class="hidden lg:flex flex-col flex-1 h-full relative bg-slate-200">
+      <!-- Active Station Bar above Google Maps -->
+      <div class="bg-white border-b border-slate-200 px-4 py-2.5 flex items-center justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span id="activeMapVendor" class="px-2 py-0.5 rounded-md bg-navy-800 text-white text-[10px] font-extrabold shrink-0">Google Maps</span>
+            <h3 id="activeMapTitle" class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">Pilih titik lokasi di daftar untuk melihat peta</h3>
+          </div>
+          <p id="activeMapAddress" class="text-[11px] text-slate-600 truncate mt-0.5">Menampilkan peta pengisian kendaraan listrik di Indonesia</p>
+        </div>
+
+        <a
+          id="activeMapExternalBtn"
+          href="https://www.google.com/maps/search/?api=1&query=SPKLU+Indonesia"
+          target="_blank"
+          rel="noopener"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-extrabold shrink-0 transition"
+        >
+          <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+          <span>Buka Google Maps</span>
+        </a>
+      </div>
+
+      <!-- Google Maps Frame -->
+      <div class="flex-1 w-full relative">
+        <iframe
+          id="googleMapFrame"
+          src="https://maps.google.com/maps?q=-6.2300,106.7500&z=12&output=embed"
+          class="w-full h-full border-0"
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+          allowfullscreen
+        ></iframe>
+      </div>
     </section>
   </main>
 
@@ -155,20 +185,16 @@
       Daftar (<span id="mobResultCount">0</span>)
     </button>
     <button onclick="switchMobileView('map')" id="mobMapBtn" class="px-4 py-2 rounded-full text-xs font-extrabold text-white">
-      Peta
+      Google Maps
     </button>
   </nav>
 
   <script>
+    // Khusus 3 Merk Motor Fast Charging sesuai permintaan
     const MOTOR_BRANDS = [
-      "MAKA",
-      "Polytron",
-      "ALVA",
-      "Gesits",
-      "Yadea",
-      "Volta",
-      "Selis",
-      "United E-Motor"
+      "MAKA Fast Charging",
+      "Polytron Fast Charging",
+      "Alva Fast Charging"
     ];
 
     const CAR_BRANDS = [
@@ -186,6 +212,7 @@
     const ALL_VENDORS = [
       "MAKA Fast Charging",
       "Polytron Fast Charging",
+      "ALVA Boost Charge",
       "Daya Green",
       "ChargeIn",
       "Starvo",
@@ -214,7 +241,7 @@
         lat: -6.2564,
         lng: 106.7902,
         vehicles: ["Motor"],
-        brands: ["MAKA", "Polytron", "ALVA", "Gesits"],
+        brands: ["MAKA Fast Charging"],
         connector: "MAKA Fast Port DC",
         powerKw: 15,
         isFast: true
@@ -228,7 +255,7 @@
         lat: -6.2418,
         lng: 106.6285,
         vehicles: ["Motor"],
-        brands: ["MAKA", "Polytron", "United E-Motor"],
+        brands: ["MAKA Fast Charging"],
         connector: "MAKA Fast Port DC",
         powerKw: 15,
         isFast: true
@@ -242,13 +269,55 @@
         lat: -6.1951,
         lng: 106.8019,
         vehicles: ["Motor"],
-        brands: ["Polytron", "MAKA", "Gesits"],
+        brands: ["Polytron Fast Charging"],
         connector: "Polytron Fast Port",
         powerKw: 12,
         isFast: true
       },
       {
         id: "4",
+        name: "Polytron Fast Charging Showroom BSD",
+        vendor: "Polytron Fast Charging",
+        city: "Tangerang Selatan",
+        address: "Jl. Pahlawan Seribu, Serpong, Tangerang Selatan",
+        lat: -6.2923,
+        lng: 106.6661,
+        vehicles: ["Motor"],
+        brands: ["Polytron Fast Charging"],
+        connector: "Polytron Fast Port",
+        powerKw: 12,
+        isFast: true
+      },
+      {
+        id: "5",
+        name: "ALVA Experience Center & Boost Charge SCBD",
+        vendor: "ALVA Boost Charge",
+        city: "Jakarta Selatan",
+        address: "Kawasan SCBD Lot 6, Jl. Jend. Sudirman",
+        lat: -6.2248,
+        lng: 106.8091,
+        vehicles: ["Motor"],
+        brands: ["Alva Fast Charging"],
+        connector: "ALVA Boost Charge Connector",
+        powerKw: 10,
+        isFast: true
+      },
+      {
+        id: "6",
+        name: "ALVA Boost Charge Kelapa Gading",
+        vendor: "ALVA Boost Charge",
+        city: "Jakarta Utara",
+        address: "Jl. Boulevard Raya Blok QA1, Kelapa Gading",
+        lat: -6.1582,
+        lng: 106.9054,
+        vehicles: ["Motor"],
+        brands: ["Alva Fast Charging"],
+        connector: "ALVA Boost Charge Connector",
+        powerKw: 10,
+        isFast: true
+      },
+      {
+        id: "7",
         name: "Daya Green EV Charging Hub SCBD",
         vendor: "Daya Green",
         city: "Jakarta Selatan",
@@ -256,13 +325,13 @@
         lat: -6.2255,
         lng: 106.8085,
         vehicles: ["Mobil", "Motor"],
-        brands: ["Polytron", "ALVA", "MAKA", "Hyundai", "BYD", "Wuling"],
+        brands: ["Polytron Fast Charging", "Alva Fast Charging", "MAKA Fast Charging", "Hyundai", "BYD", "Wuling"],
         connector: "CCS2 DC / Type 2 AC",
         powerKw: 60,
         isFast: true
       },
       {
-        id: "5",
+        id: "8",
         name: "Daya Green Fast Charging Kemayoran",
         vendor: "Daya Green",
         city: "Jakarta Pusat",
@@ -270,13 +339,13 @@
         lat: -6.1558,
         lng: 106.8512,
         vehicles: ["Mobil", "Motor"],
-        brands: ["Polytron", "MAKA", "United E-Motor", "BYD", "Hyundai", "Chery"],
+        brands: ["Polytron Fast Charging", "MAKA Fast Charging", "BYD", "Hyundai", "Chery"],
         connector: "CCS2 DC / Type 2 AC",
         powerKw: 50,
         isFast: true
       },
       {
-        id: "6",
+        id: "9",
         name: "Starvo EV Charging Alam Sutera",
         vendor: "Starvo",
         city: "Tangerang Selatan",
@@ -284,13 +353,13 @@
         lat: -6.2231,
         lng: 106.6527,
         vehicles: ["Mobil", "Motor"],
-        brands: ["Polytron", "ALVA", "MAKA", "Volta", "Hyundai", "BYD", "Wuling"],
+        brands: ["Polytron Fast Charging", "Alva Fast Charging", "MAKA Fast Charging", "Hyundai", "BYD", "Wuling"],
         connector: "CCS2 DC / Type 2 AC",
         powerKw: 60,
         isFast: true
       },
       {
-        id: "7",
+        id: "10",
         name: "ChargeIn SPKLU Senayan City",
         vendor: "ChargeIn",
         city: "Jakarta Pusat",
@@ -298,13 +367,13 @@
         lat: -6.2271,
         lng: 106.7975,
         vehicles: ["Mobil", "Motor"],
-        brands: ["Polytron", "ALVA", "Hyundai", "BMW", "MG", "BYD"],
+        brands: ["Polytron Fast Charging", "Alva Fast Charging", "Hyundai", "BMW", "MG", "BYD"],
         connector: "CCS2 DC / Type 2 AC",
         powerKw: 50,
         isFast: true
       },
       {
-        id: "8",
+        id: "11",
         name: "PLN SPKLU Ultra Fast Rest Area KM 57",
         vendor: "PLN SPKLU",
         city: "Karawang",
@@ -318,7 +387,7 @@
         isFast: true
       },
       {
-        id: "9",
+        id: "12",
         name: "Voltron SPKLU Pondok Indah Mall",
         vendor: "Voltron",
         city: "Jakarta Selatan",
@@ -332,7 +401,7 @@
         isFast: true
       },
       {
-        id: "10",
+        id: "13",
         name: "Shell Recharge SPBU Antasari",
         vendor: "Shell Recharge",
         city: "Jakarta Selatan",
@@ -346,7 +415,7 @@
         isFast: true
       },
       {
-        id: "11",
+        id: "14",
         name: "Pertamina Green Energy Station Kuningan",
         vendor: "Pertamina",
         city: "Jakarta Selatan",
@@ -354,13 +423,13 @@
         lat: -6.2225,
         lng: 106.8321,
         vehicles: ["Mobil", "Motor"],
-        brands: ["Polytron", "Gesits", "Hyundai", "Wuling"],
+        brands: ["Polytron Fast Charging", "Alva Fast Charging", "Hyundai", "Wuling"],
         connector: "CCS2 DC / Type 2 AC",
         powerKw: 50,
         isFast: true
       },
       {
-        id: "12",
+        id: "15",
         name: "Astra Otopower BSD City",
         vendor: "Astra Otopower",
         city: "Tangerang Selatan",
@@ -374,7 +443,7 @@
         isFast: true
       },
       {
-        id: "13",
+        id: "16",
         name: "Utomo Charge+ Menara Thamrin",
         vendor: "Utomo Charge+",
         city: "Jakarta Pusat",
@@ -388,7 +457,7 @@
         isFast: true
       },
       {
-        id: "14",
+        id: "17",
         name: "EVCuzz Charging Station Cilandak Town Square",
         vendor: "EVCuzz",
         city: "Jakarta Selatan",
@@ -396,7 +465,7 @@
         lat: -6.2924,
         lng: 106.7981,
         vehicles: ["Mobil", "Motor"],
-        brands: ["Polytron", "ALVA", "Hyundai", "Wuling", "BYD"],
+        brands: ["Polytron Fast Charging", "Alva Fast Charging", "Hyundai", "Wuling", "BYD"],
         connector: "Type 2 AC / CCS2 DC",
         powerKw: 22,
         isFast: true
@@ -407,13 +476,12 @@
     let selectedBrand = "all";
     let fastOnly = false;
     let userPos = null;
-    let map, markersLayer;
+    let activeStationId = null;
 
     document.addEventListener("DOMContentLoaded", () => {
       lucide.createIcons();
       populateVendors();
       renderBrandPills();
-      initMap();
       applyFilters();
       document.getElementById("searchInput").addEventListener("input", applyFilters);
     });
@@ -526,7 +594,11 @@
       }
 
       renderList(rows);
-      renderMarkers(rows);
+
+      if (rows.length > 0) {
+        const stillExists = rows.find(r => r.id === activeStationId);
+        updateGoogleMap(stillExists || rows[0], false);
+      }
     }
 
     function renderList(rows) {
@@ -544,65 +616,60 @@
         return;
       }
 
-      container.innerHTML = rows.map(st => `
-        <article onclick="focusPin(${st.lat}, ${st.lng})" class="bg-white border-2 border-slate-200 hover:border-navy-800 rounded-2xl p-4 shadow-xs transition cursor-pointer">
-          <div class="flex items-center justify-between gap-2">
-            <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold bg-navy-800 text-white">${st.vendor}</span>
-            <div class="flex items-center gap-1.5">
-              ${st.dist !== null ? `<span class="px-2 py-0.5 rounded-lg bg-blue-100 text-blue-950 font-mono text-[11px] font-extrabold">${st.dist.toFixed(1)} km</span>` : ""}
-              ${st.isFast ? `<span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-950 border border-emerald-300 text-[11px] font-extrabold">Fast Charging</span>` : ""}
+      container.innerHTML = rows.map(st => {
+        const isSelected = st.id === activeStationId;
+        return `
+          <article onclick="selectStation('${st.id}')" class="bg-white border-2 ${isSelected ? "border-navy-800 ring-2 ring-navy-800/15" : "border-slate-200 hover:border-navy-800"} rounded-2xl p-4 shadow-xs transition cursor-pointer">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold bg-navy-800 text-white">${st.vendor}</span>
+              <div class="flex items-center gap-1.5">
+                ${st.dist !== null ? `<span class="px-2 py-0.5 rounded-lg bg-blue-100 text-blue-950 font-mono text-[11px] font-extrabold">${st.dist.toFixed(1)} km</span>` : ""}
+                ${st.isFast ? `<span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-950 border border-emerald-300 text-[11px] font-extrabold">Fast Charging</span>` : ""}
+              </div>
             </div>
-          </div>
 
-          <h2 class="text-sm font-extrabold text-slate-950 mt-2">${st.name}</h2>
-          <p class="text-xs font-medium text-slate-600 mt-0.5">${st.address} — <strong class="text-slate-800">${st.city}</strong></p>
+            <h2 class="text-sm font-extrabold text-slate-950 mt-2">${st.name}</h2>
+            <p class="text-xs font-medium text-slate-600 mt-0.5">${st.address} — <strong class="text-slate-800">${st.city}</strong></p>
 
-          <div class="flex flex-wrap gap-1.5 mt-3 text-[11px] font-bold">
-            <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-950 border border-amber-300">⚡ ${st.powerKw} kW</span>
-            <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-900 border border-slate-300">${st.connector}</span>
-            <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-900 border border-slate-300">${st.vehicles.join(" & ")}</span>
-          </div>
+            <div class="flex flex-wrap gap-1.5 mt-3 text-[11px] font-bold">
+              <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-950 border border-amber-300">⚡ ${st.powerKw} kW</span>
+              <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-900 border border-slate-300">${st.connector}</span>
+              <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-900 border border-slate-300">${st.vehicles.join(" & ")}</span>
+            </div>
 
-          <div class="mt-3 pt-2.5 border-t border-slate-200 flex items-center justify-between gap-2">
-            <span class="text-[11px] font-semibold text-slate-700 truncate">Merk: ${st.brands.join(", ")}</span>
-            <a href="https://www.google.com/maps/dir/?api=1&destination=${st.lat},${st.lng}" target="_blank" onclick="event.stopPropagation()" class="px-3 py-1.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-extrabold shrink-0">
-              Rute
-            </a>
-          </div>
-        </article>
-      `).join("");
+            <div class="mt-3 pt-2.5 border-t border-slate-200 flex items-center justify-between gap-2">
+              <span class="text-[11px] font-semibold text-slate-700 truncate">Kompatibel: ${st.brands.join(", ")}</span>
+              <a href="https://www.google.com/maps/dir/?api=1&destination=${st.lat},${st.lng}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="px-3 py-1.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-extrabold shrink-0">
+                Rute
+              </a>
+            </div>
+          </article>
+        `;
+      }).join("");
     }
 
-    function initMap() {
-      map = L.map("map").setView([-6.23, 106.75], 11);
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-        attribution: "&copy; OpenStreetMap &copy; CARTO",
-        maxZoom: 19
-      }).addTo(map);
-      markersLayer = L.layerGroup().addTo(map);
+    function selectStation(id) {
+      const st = STATIONS_DATA.find(s => s.id === id);
+      if (!st) return;
+      updateGoogleMap(st, true);
+      applyFilters();
     }
 
-    function renderMarkers(rows) {
-      markersLayer.clearLayers();
-      rows.forEach(st => {
-        const icon = L.divIcon({
-          className: "",
-          html: `<div style="background:#16365d;color:#fff;font-weight:800;font-size:12px;width:30px;height:30px;border-radius:9999px;border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;">⚡</div>`,
-          iconSize: [30, 30],
-          iconAnchor: [15, 15]
-        });
-        L.marker([st.lat, st.lng], { icon })
-          .bindPopup(`<strong>${st.name}</strong><br/>${st.vendor} • <b>${st.powerKw} kW</b><br/><a href="https://www.google.com/maps/dir/?api=1&destination=${st.lat},${st.lng}" target="_blank">Buka Google Maps</a>`)
-          .addTo(markersLayer);
-      });
-    }
+    function updateGoogleMap(st, openMobileMap) {
+      activeStationId = st.id;
+      document.getElementById("activeMapVendor").textContent = st.vendor;
+      document.getElementById("activeMapTitle").textContent = st.name;
+      document.getElementById("activeMapAddress").textContent = `${st.address} — ${st.city} (${st.powerKw} kW • ${st.connector})`;
 
-    function focusPin(lat, lng) {
-      if (window.innerWidth < 1024) switchMobileView("map");
-      setTimeout(() => {
-        map.invalidateSize();
-        map.setView([lat, lng], 15);
-      }, 100);
+      const dirUrl = `https://www.google.com/maps/dir/?api=1&destination=${st.lat},${st.lng}`;
+      document.getElementById("activeMapExternalBtn").href = dirUrl;
+
+      const query = encodeURIComponent(`${st.name} ${st.address}`);
+      document.getElementById("googleMapFrame").src = `https://maps.google.com/maps?q=${st.lat},${st.lng}+(${query})&z=15&output=embed`;
+
+      if (openMobileMap && window.innerWidth < 1024) {
+        switchMobileView("map");
+      }
     }
 
     function detectUserLocation() {
@@ -612,7 +679,6 @@
         userPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         document.getElementById("nearMeLabel").textContent = "Terdekat";
         document.getElementById("gpsIndicator").classList.remove("hidden");
-        map.setView([userPos.lat, userPos.lng], 12);
         applyFilters();
       }, () => {
         document.getElementById("nearMeLabel").textContent = "Terdekat";
@@ -631,14 +697,25 @@
     function switchMobileView(v) {
       const list = document.getElementById("listPanel");
       const mapEl = document.getElementById("mapPanel");
+      const btnList = document.getElementById("mobListBtn");
+      const btnMap = document.getElementById("mobMapBtn");
+
       if (v === "map") {
         list.classList.add("hidden");
         mapEl.classList.remove("hidden");
-        mapEl.classList.add("block", "w-full");
-        setTimeout(() => map.invalidateSize(), 100);
+        mapEl.classList.add("flex", "w-full");
+        btnMap.classList.add("bg-white", "text-navy-800");
+        btnMap.classList.remove("text-white");
+        btnList.classList.remove("bg-white", "text-navy-800");
+        btnList.classList.add("text-white");
       } else {
         mapEl.classList.add("hidden");
+        mapEl.classList.remove("flex", "w-full");
         list.classList.remove("hidden");
+        btnList.classList.add("bg-white", "text-navy-800");
+        btnList.classList.remove("text-white");
+        btnMap.classList.remove("bg-white", "text-navy-800");
+        btnMap.classList.add("text-white");
       }
     }
   </script>
