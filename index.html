@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EVCharge Indonesia — Direktori Charger Motor & Mobil Listrik</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            navy: {
+              50: '#f0f4f9',
+              100: '#dce5f2',
+              200: '#b9cce5',
+              600: '#234f85',
+              700: '#1c4270',
+              800: '#16365d',
+              900: '#0f2542',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Leaflet Maps -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .leaflet-popup-content-wrapper { border-radius: 14px; box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.15); border: 1px solid #e2e8f0; }
+    .leaflet-popup-content { margin: 12px 14px; font-family: 'Plus Jakarta Sans', sans-serif; }
+  </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden bg-slate-50">
+
+  <!-- Announcement Banner (Dinamis dari Admin) -->
+  <div id="announcementBanner" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-2 text-xs font-medium text-amber-900 flex items-center justify-center gap-2 shrink-0">
+    <i data-lucide="megaphone" class="w-4 h-4 text-amber-600 shrink-0"></i>
+    <span id="announcementText"></span>
+  </div>
+
+  <!-- Top Navigation Header -->
+  <header class="bg-white border-b border-slate-200 px-4 lg:px-6 py-3 shrink-0 z-30">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-navy-800 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="zap" class="w-5 h-5 fill-amber-400 text-amber-400"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 id="appTitle" class="text-base sm:text-lg font-extrabold tracking-tight text-navy-800">EVCharge Indonesia</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              Motor & Mobil
+            </span>
+          </div>
+          <p id="appSubtitle" class="text-xs text-slate-500">Direktori Fast Charging & SPKLU Terintegrasi Se-Indonesia</p>
+        </div>
+      </div>
+
+      <!-- Search & Quick Action -->
+      <div class="flex items-center gap-2.5 flex-1 max-w-xl justify-end">
+        <div class="relative flex-1 max-w-md">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Cari kota, stasiun, mall, MAKA, Polytron, Starvo..."
+            class="w-full pl-10 pr-4 py-2 text-sm bg-slate-100/80 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-navy-800/20 focus:border-navy-800 transition"
+          />
+        </div>
+
+        <button
+          id="btnNearMe"
+          onclick="detectUserLocation()"
+          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition shrink-0"
+        >
+          <i data-lucide="navigation" class="w-4 h-4"></i>
+          <span id="nearMeLabel">Lokasi Terdekat</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Quick-Filter Pills Bar -->
+  <div class="bg-white border-b border-slate-200 px-4 lg:px-6 py-2.5 shrink-0 z-20">
+    <div class="max-w-[1600px] mx-auto flex items-center gap-2 overflow-x-auto no-scrollbar">
+      <button onclick="toggleQuickFilter('fastOnly')" id="chip-fastOnly" class="quick-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:border-navy-800 transition shrink-0">
+        <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-500"></i>
+        Fast Charging
+      </button>
+
+      <button onclick="toggleQuickOperator('MAKA Fast Charging')" id="chip-op-maka" class="quick-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:border-navy-800 transition shrink-0">
+        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        MAKA Fast
+      </button>
+
+      <button onclick="toggleQuickOperator('Polytron Fast Charging')" id="chip-op-polytron" class="quick-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:border-navy-800 transition shrink-0">
+        <span class="w-2 h-2 rounded-full bg-red-500"></span>
+        Polytron Fast
+      </button>
+
+      <button onclick="toggleQuickOperator('ChargeIn')" id="chip-op-chargein" class="quick-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:border-navy-800 transition shrink-0">
+        <span class="w-2 h-2 rounded-full bg-sky-500"></span>
+        ChargeIn
+      </button>
+
+      <button onclick="toggleQuickOperator('Starvo SPKLU')" id="chip-op-starvo" class="quick-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:border-navy-800 transition shrink-0">
+        <span class="w-2 h-2 rounded-full bg-violet-500"></span>
+        Starvo
+      </button>
+
+      <button onclick="toggleQuickOperator('PLN SPKLU')" id="chip-op-pln" class="quick-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:border-navy-800 transition shrink-0">
+        <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+        PLN SPKLU
+      </button>
+
+      <div class="h-4 w-px bg-slate-200 mx-1 shrink-0"></div>
+
+      <button onclick="toggleFilterDrawer()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-navy-800 hover:bg-slate-200 transition shrink-0">
+        <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+        Filter Lengkap
+        <span id="activeFilterBadge" class="hidden px-1.5 py-0.2 rounded-full bg-navy-800 text-white text-[10px]">0</span>
+      </button>
+
+      <button onclick="syncOpenChargeMap()" id="btnSyncOCM" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:text-navy-800 hover:border-navy-800 transition shrink-0 ml-auto">
+        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+        <span>Sync Live ID</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Collapsible Advanced Filter Bar -->
+  <div id="advancedFilterPanel" class="hidden bg-slate-50 border-b border-slate-200 px-4 lg:px-6 py-3.5 shrink-0 z-20">
+    <div class="max-w-[1600px] mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      <div>
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Jenis Kendaraan</label>
+        <select id="filterVehicle" onchange="applyFilters()" class="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-navy-800">
+          <option value="all">Semua (Motor & Mobil)</option>
+          <option value="Motor">Khusus Motor Listrik</option>
+          <option value="Mobil">Khusus Mobil Listrik</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Merk Motor Listrik</label>
+        <select id="filterBrand" onchange="applyFilters()" class="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-navy-800">
+          <option value="all">Semua Merk Motor</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Sumber / Operator</label>
+        <select id="filterOperator" onchange="applyFilters()" class="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-navy-800">
+          <option value="all">Semua Sumber (ChargeIn, Starvo, dll)</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Tipe Konektor / Charger</label>
+        <select id="filterConnector" onchange="applyFilters()" class="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-navy-800">
+          <option value="all">Semua Tipe Charger</option>
+        </select>
+      </div>
+
+      <div class="flex items-end gap-2">
+        <div class="flex-1">
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Wilayah / Provinsi</label>
+          <select id="filterRegion" onchange="applyFilters()" class="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-navy-800">
+            <option value="all">Seluruh Indonesia</option>
+          </select>
+        </div>
+        <button onclick="resetAllFilters()" class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-600 transition" title="Reset Filter">
+          Reset
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Workspace: Split List & Map -->
+  <main class="flex-1 flex overflow-hidden relative">
+    <!-- Left Sidebar: Station List -->
+    <section id="listPanel" class="w-full lg:w-[440px] xl:w-[480px] bg-white border-r border-slate-200 flex flex-col h-full z-10">
+      <!-- List Status Header -->
+      <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/60 shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold text-navy-800"><span id="stationCount">0</span> Titik Pengisian</span>
+          <span id="gpsStatusBadge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+            <i data-lucide="locate-fixed" class="w-3 h-3"></i> Terurut Terdekat
+          </span>
+        </div>
+        <button onclick="openCompatibilityModal()" class="text-xs font-semibold text-navy-700 hover:underline inline-flex items-center gap-1">
+          <i data-lucide="info" class="w-3.5 h-3.5"></i> Panduan Colokan
+        </button>
+      </div>
+
+      <!-- Cards Container -->
+      <div id="stationListContainer" class="flex-1 overflow-y-auto custom-scrollbar p-3.5 space-y-3 pb-20 lg:pb-4">
+        <!-- Station Cards Rendered Here -->
+      </div>
+    </section>
+
+    <!-- Right Area: Interactive Map -->
+    <section id="mapPanel" class="hidden lg:block flex-1 h-full relative bg-slate-100">
+      <div id="map" class="w-full h-full z-0"></div>
+
+      <!-- Floating Map Legend -->
+      <div class="hidden sm:flex flex-col gap-1.5 bg-white/95 backdrop-blur-md border border-slate-200 rounded-2xl p-3 shadow-lg absolute bottom-5 left-5 z-[400] max-w-xs">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-0.5">Legenda Operator</div>
+        <div id="mapLegendItems" class="grid grid-cols-2 gap-x-4 gap-y-1 text-xs font-medium text-slate-700"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="lg:hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-40 bg-navy-800 text-white rounded-full p-1 shadow-xl flex items-center gap-1 border border-navy-700">
+    <button onclick="switchMobileView('list')" id="mobBtnList" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold bg-white text-navy-800 transition">
+      <i data-lucide="list" class="w-4 h-4"></i> Daftar (<span id="mobCount">0</span>)
+    </button>
+    <button onclick="switchMobileView('map')" id="mobBtnMap" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold text-white/85 hover:text-white transition">
+      <i data-lucide="map" class="w-4 h-4"></i> Peta
+    </button>
+  </nav>
+
+  <!-- Station Detail Modal -->
+  <div id="detailModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div id="detailModalHeader" class="p-5 border-b border-slate-100 flex items-start justify-between gap-3">
+        <div>
+          <span id="modalOperatorBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold mb-2"></span>
+          <h3 id="modalTitle" class="text-lg font-extrabold text-slate-900 leading-snug"></h3>
+          <p id="modalAddress" class="text-xs text-slate-500 mt-1 flex items-start gap-1.5"></p>
+        </div>
+        <button onclick="closeDetailModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 max-h-[65vh] overflow-y-auto custom-scrollbar">
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+            <div class="text-[11px] text-slate-500 font-medium">Daya Maks</div>
+            <div id="modalPower" class="text-sm font-extrabold text-navy-800 mt-0.5 font-mono"></div>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+            <div class="text-[11px] text-slate-500 font-medium">Kategori</div>
+            <div id="modalSpeed" class="text-sm font-extrabold text-slate-800 mt-0.5"></div>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+            <div class="text-[11px] text-slate-500 font-medium">Status</div>
+            <div id="modalStatus" class="text-sm font-extrabold text-emerald-600 mt-0.5"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="text-xs font-bold text-slate-700 mb-1.5">Tipe Konektor Tersedia</div>
+          <div id="modalConnectors" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div>
+          <div class="text-xs font-bold text-slate-700 mb-1.5">Kompatibilitas Merk Motor Listrik</div>
+          <div id="modalBrands" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div class="bg-navy-50/70 border border-navy-100 rounded-xl p-3.5 text-xs text-slate-700 space-y-1">
+          <div class="font-bold text-navy-800 flex items-center gap-1.5">
+            <i data-lucide="clock" class="w-3.5 h-3.5"></i> Jam Operasional & Catatan
+          </div>
+          <p id="modalNotes" class="text-slate-600 leading-relaxed"></p>
+        </div>
+      </div>
+
+      <div class="p-4 bg-slate-50 border-t border-slate-200 flex items-center gap-2.5">
+        <a id="modalGmapsLink" href="#" target="_blank" rel="noopener" class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-bold shadow-sm transition">
+          <i data-lucide="navigation" class="w-4 h-4"></i> Navigasi Google Maps
+        </a>
+        <button onclick="closeDetailModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 transition">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Compatibility Guide Modal -->
+  <div id="compatModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full border border-slate-200 shadow-2xl overflow-hidden">
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-navy-800 text-white flex items-center justify-center">
+            <i data-lucide="plug-zap" class="w-4 h-4"></i>
+          </div>
+          <h3 class="text-base font-extrabold text-slate-900">Panduan Konektor Motor & Mobil Listrik</h3>
+        </div>
+        <button onclick="closeCompatibilityModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-3 text-xs text-slate-600 max-h-[70vh] overflow-y-auto custom-scrollbar">
+        <div class="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/60">
+          <div class="font-bold text-emerald-900 text-sm">1. MAKA Cavalry (MAKA Fast Charging)</div>
+          <p class="mt-1">Menggunakan soket khusus <strong>MAKA Fast Port DC</strong> di jaringan MAKA Charging Station (mengisi 20–80% ±12–26 menit), serta dapat menggunakan <strong>Colokan Rumah / SPLU PLN (AC 220V)</strong> dengan charger bawaan.</p>
+        </div>
+        <div class="p-3.5 rounded-xl border border-red-200 bg-red-50/60">
+          <div class="font-bold text-red-900 text-sm">2. Polytron Fox-R, Fox-S & Fox-500</div>
+          <p class="mt-1">Mendukung <strong>Polytron Fast Charging Dock</strong> di showroom & titik mitra Polytron, serta kompatibel dengan <strong>Type 2 AC (menggunakan adaptor Type 2 to Schuko/CEE)</strong> di SPKLU PLN, Starvo, maupun ChargeIn.</p>
+        </div>
+        <div class="p-3.5 rounded-xl border border-sky-200 bg-sky-50/60">
+          <div class="font-bold text-sky-900 text-sm">3. ALVA (One / Cervo / N3), Gesits, Yadea, Volta, United</div>
+          <p class="mt-1">Umumnya menggunakan <strong>Colokan PLN / SPLU AC 220V</strong> atau <strong>Type 2 AC</strong> (dengan adaptor khusus pada ALVA Boost Charge / SPKLU Starvo & ChargeIn).</p>
+        </div>
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50">
+          <div class="font-bold text-slate-900 text-sm">4. Mobil Listrik (Hyundai, Wuling, BYD, Chery, dll.)</div>
+          <p class="mt-1">Menggunakan <strong>CCS2 DC (Fast / Ultra Fast Charging 50–200 kW)</strong>, <strong>Type 2 AC (7–22 kW)</strong>, <strong>CHAdeMO</strong>, atau <strong>GB/T</strong> (dengan adaptor).</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DEFAULT MASTER DATA & STATIONS (SELURUH INDONESIA)
+    // =========================================================================
+    const DEFAULT_CONFIG = {
+      appTitle: "EVCharge Indonesia",
+      appSubtitle: "Direktori Fast Charging & SPKLU Terintegrasi Se-Indonesia",
+      announcement: "",
+      defaultLat: -2.5489,
+      defaultLng: 118.0149,
+      defaultZoom: 5,
+      gasUrl: "",
+      operators: [
+        { name: "MAKA Fast Charging", color: "#10b981" },
+        { name: "Polytron Fast Charging", color: "#ef4444" },
+        { name: "ChargeIn", color: "#0ea5e9" },
+        { name: "Starvo SPKLU", color: "#8b5cf6" },
+        { name: "PLN SPKLU", color: "#f59e0b" }
+      ],
+      connectors: [
+        "MAKA Fast Port",
+        "Polytron Fast Port",
+        "Type 2 AC",
+        "CCS2 DC",
+        "Colokan PLN / SPLU",
+        "CHAdeMO",
+        "GB/T"
+      ],
+      motorBrands: [
+        "MAKA (Cavalry)",
+        "Polytron (Fox-R / Fox-S / Fox-500)",
+        "ALVA (One / Cervo / N3)",
+        "Gesits",
+        "Yadea",
+        "Volta",
+        "Selis",
+        "United E-Motor"
+      ]
+    };
+
+    const INITIAL_STATIONS = [
+      {
+        id: "st-001",
+        name: "MAKA Showroom & Fast Charging Radio Dalam",
+        operator: "MAKA Fast Charging",
+        region: "DKI Jakarta",
+        city: "Jakarta Selatan",
+        address: "Jl. Radio Dalam Raya No. 12, Kebayoran Baru, Jakarta Selatan",
+        lat: -6.2564,
+        lng: 106.7902,
+        vehicles: ["Motor"],
+        isFast: true,
+        powerKw: 15,
+        connectors: ["MAKA Fast Port", "Colokan PLN / SPLU"],
+        motorBrands: ["MAKA (Cavalry)", "Polytron (Fox-R / Fox-S / Fox-500)", "ALVA (One / Cervo / N3)", "Gesits"],
+        hours: "24 Jam (Fast Charging Area)",
+        status: "Aktif",
+        notes: "Tersedia slot khusus MAKA Fast Charging gratis & area tunggu nyaman."
+      },
+      {
+        id: "st-002",
+        name: "MAKA Fast Charging Gading Serpong",
+        operator: "MAKA Fast Charging",
+        region: "Banten",
+        city: "Tangerang",
+        address: "Ruko Boulevard Gading Serpong Blok AA3, Kelapa Dua, Tangerang",
+        lat: -6.2418,
+        lng: 106.6285,
+        vehicles: ["Motor"],
+        isFast: true,
+        powerKw: 15,
+        connectors: ["MAKA Fast Port", "Colokan PLN / SPLU"],
+        motorBrands: ["MAKA (Cavalry)", "Polytron (Fox-R / Fox-S / Fox-500)", "United E-Motor"],
+        hours: "08:00 - 22:00 WIB",
+        status: "Aktif",
+        notes: "Fasilitas fast charging khusus pengendara motor listrik MAKA Cavalry."
+      },
+      {
+        id: "st-003",
+        name: "Polytron EV Fast Charging Center Slipi",
+        operator: "Polytron Fast Charging",
+        region: "DKI Jakarta",
+        city: "Jakarta Barat",
+        address: "Jl. KS Tubun No. 55, Slipi, Palmerah, Jakarta Barat",
+        lat: -6.1951,
+        lng: 106.8019,
+        vehicles: ["Motor"],
+        isFast: true,
+        powerKw: 12,
+        connectors: ["Polytron Fast Port", "Colokan PLN / SPLU"],
+        motorBrands: ["Polytron (Fox-R / Fox-S / Fox-500)", "MAKA (Cavalry)", "Gesits"],
+        hours: "08:30 - 21:00 WIB",
+        status: "Aktif",
+        notes: "Fast charging gratis untuk pengguna Polytron Fox-R, Fox-S, dan Fox-500."
+      },
+      {
+        id: "st-004",
+        name: "Polytron Fast Charging Showroom BSD",
+        operator: "Polytron Fast Charging",
+        region: "Banten",
+        city: "Tangerang Selatan",
+        address: "Jl. Pahlawan Seribu, Lengkong Gudang, Serpong, Tangerang Selatan",
+        lat: -6.2923,
+        lng: 106.6661,
+        vehicles: ["Motor"],
+        isFast: true,
+        powerKw: 12,
+        connectors: ["Polytron Fast Port", "Type 2 AC"],
+        motorBrands: ["Polytron (Fox-R / Fox-S / Fox-500)", "ALVA (One / Cervo / N3)"],
+        hours: "09:00 - 20:00 WIB",
+        status: "Aktif",
+        notes: "Tersedia 3 unit dock fast charger Polytron."
+      },
+      {
+        id: "st-005",
+        name: "Starvo SPKLU & EV Hub Alam Sutera",
+        operator: "Starvo SPKLU",
+        region: "Banten",
+        city: "Tangerang Selatan",
+        address: "Mall @ Alam Sutera, Jl. Jalur Sutera Barat Kav. 16, Tangerang",
+        lat: -6.2231,
+        lng: 106.6527,
+        vehicles: ["Mobil", "Motor"],
+        isFast: true,
+        powerKw: 60,
+        connectors: ["CCS2 DC", "Type 2 AC", "Colokan PLN / SPLU"],
+        motorBrands: ["Polytron (Fox-R / Fox-S / Fox-500)", "ALVA (One / Cervo / N3)", "MAKA (Cavalry)", "Yadea", "Volta"],
+        hours: "24 Jam (Akses Parkir Mall)",
+        status: "Aktif",
+        notes: "Aktivasi melalui aplikasi Starvo. Mendukung adaptor Type 2 untuk motor listrik."
+      },
+      {
+        id: "st-006",
+        name: "ChargeIn SPKLU Senayan City",
+        operator: "ChargeIn",
+        region: "DKI Jakarta",
+        city: "Jakarta Pusat",
+        address: "Jl. Asia Afrika Lot. 19, Gelora, Tanah Abang, Jakarta Pusat",
+        lat: -6.2271,
+        lng: 106.7975,
+        vehicles: ["Mobil", "Motor"],
+        isFast: true,
+        powerKw: 50,
+        connectors: ["CCS2 DC", "Type 2 AC"],
+        motorBrands: ["Polytron (Fox-R / Fox-S / Fox-500)", "ALVA (One / Cervo / N3)", "United E-Motor"],
+        hours: "24 Jam",
+        status: "Aktif",
+        notes: "Terintegrasi aplikasi Charge.IN. Tersedia AC 22kW & DC Fast 50kW."
+      },
+      {
+        id: "st-007",
+        name: "PLN SPKLU Ultra Fast Charging Rest Area KM 57",
+        operator: "PLN SPKLU",
+        region: "Jawa Barat",
+        city: "Karawang",
+        address: "Rest Area Tol Jakarta - Cikampek KM 57A, Karawang, Jawa Barat",
+        lat: -6.3489,
+        lng: 107.3621,
+        vehicles: ["Mobil", "Motor"],
+        isFast: true,
+        powerKw: 200,
+        connectors: ["CCS2 DC", "CHAdeMO", "Type 2 AC"],
+        motorBrands: ["Polytron (Fox-R / Fox-S / Fox-500)", "ALVA (One / Cervo / N3)"],
+        hours: "24 Jam",
+        status: "Aktif",
+        notes: "SPKLU jalur mudik & tol utama via aplikasi PLN Mobile."
+      },
+      {
+        id: "st-008",
+        name: "MAKA & Polytron Fast Hub Buah Batu Bandung",
+        operator: "MAKA Fast Charging",
+        region: "Jawa Barat",
+        city: "Bandung",
+        address: "Jl. Buah Batu No. 184, Turangga, Lengkong, Kota Bandung",
+        lat: -6.9437,
+        lng: 107.6254,
+        vehicles: ["Motor"],
+        isFast: true,
+        powerKw: 15,
+        connectors: ["MAKA Fast Port", "Polytron Fast Port", "Colokan PLN / SPLU"],
+        motorBrands: ["MAKA (Cavalry)", "Polytron (Fox-R / Fox-S / Fox-500)", "Gesits", "Volta"],
+        hours: "08:00 - 22:00 WIB",
+        status: "Aktif",
+        notes: "Titik pengisian cepat motor listrik strategis di Bandung Selatan."
+      },
+      {
+        id: "st-009",
+        name: "Starvo & ChargeIn Hub Pemuda Semarang",
+        operator: "Starvo SPKLU",
+        region: "Jawa Tengah",
+        city: "Semarang",
+        address: "Jl. Pemuda No. 150, Sekayu, Semarang Tengah, Kota Semarang",
+        lat: -6.9821,
+        lng: 110.4125,
+        vehicles: ["Mobil", "Motor"],
+        isFast: true,
+        powerKw: 60,
+        connectors: ["CCS2 DC", "Type 2 AC", "Colokan PLN / SPLU"],
+        motorBrands: ["Polytron (Fox-R / Fox-S / Fox-500)", "MAKA (Cavalry)", "Yadea", "Selis"],
+        hours: "24 Jam",
+        status: "Aktif",
+        notes: "Dekat pusat kota Semarang & Lawang Sewu."
+      },
+      {
+        id: "st-010",
+        name: "Polytron Fast Charging & SPKLU Tunjungan Surabaya",
+        operator: "Polytron Fast Charging",
+        region: "Jawa Timur",
+        city: "Surabaya",
+        address: "Jl. Basuki Rahmat No. 8-12, Kedungdoro, Tegalsari, Surabaya",
+        lat: -7.2624,
+        lng: 112.7388,
+        vehicles: ["Motor", "Mobil"],
+        isFast: true,
+        powerKw: 50,
+        connectors: ["Polytron Fast Port", "CCS2 DC", "Type 2 AC"],
+        motorBrands: ["Polytron (Fox-R / Fox-S / Fox-500)", "MAKA (Cavalry)", "ALVA (One / Cervo / N3)", "Gesits"],
+        hours: "24 Jam",
+        status: "Aktif",
+        notes: "Mendukung fast charging motor Polytron & mobil listrik."
+      },
+      {
+        id: "st-011",
+        name: "ChargeIn & PLN SPKLU Sunset Road Bali",
+        operator: "ChargeIn",
+        region: "Bali",
+        city: "Badung",
+        address: "Jl. Sunset Road No. 89, Seminyak, Kuta, Kabupaten Badung, Bali",
+        lat: -8.6852,
+        lng: 115.1684,
+        vehicles: ["Mobil", "Motor"],
+        isFast: true,
+        powerKw: 100,
+        connectors: ["CCS2 DC", "Type 2 AC", "Colokan PLN / SPLU"],
+        motorBrands: ["Polytron (Fox-R / Fox-S / Fox-500)", "ALVA (One / Cervo / N3)", "MAKA (Cavalry)", "Volta", "United E-Motor"],
+        hours: "24 Jam",
+        status: "Aktif",
+        notes: "Koridor utama wisata Bali dengan konektor mobil & motor."
+      },
+      {
+        id: "st-012",
+        name: "PLN SPKLU & SPLU Medan Merdeka",
+        operator: "PLN SPKLU",
+        region: "Sumatera Utara",
+        city: "Medan",
+        address: "Jl. Balai Kota No. 2, Kesawan, Medan Barat, Kota Medan",
+        lat: 3.5912,
+        lng: 98.6775,
+        vehicles: ["Mobil", "Motor"],
+        isFast: true,
+        powerKw: 50,
+        connectors: ["CCS2 DC", "Type 2 AC", "Colokan PLN / SPLU"],
+        motorBrands: ["Polytron (Fox-R / Fox-S / Fox-500)", "Gesits", "Yadea", "Selis"],
+        hours: "24 Jam",
+        status: "Aktif",
+        notes: "Titik pengisian utama wilayah Sumatera Utara."
+      },
+      {
+        id: "st-013",
+        name: "PLN SPKLU Pettarani Makassar",
+        operator: "PLN SPKLU",
+        region: "Sulawesi Selatan",
+        city: "Makassar",
+        address: "Jl. A. P. Pettarani No. 18, Sinrijala, Panakkukang, Makassar",
+        lat: -5.1476,
+        lng: 119.4327,
+        vehicles: ["Mobil", "Motor"],
+        isFast: true,
+        powerKw: 60,
+        connectors: ["CCS2 DC", "Type 2 AC", "Colokan PLN / SPLU"],
+        motorBrands: ["Polytron (Fox-R / Fox-S / Fox-500)", "Gesits", "Volta", "United E-Motor"],
+        hours: "24 Jam",
+        status: "Aktif",
+        notes: "SPKLU Fast Charging terintegrasi PLN Mobile di Makassar."
+      },
+      {
+        id: "st-014",
+        name: "PLN SPKLU Sudirman Balikpapan (IKN Corridor)",
+        operator: "PLN SPKLU",
+        region: "Kalimantan Timur",
+        city: "Balikpapan",
+        address: "Jl. Jenderal Sudirman No. 45, Klandasan Ilir, Balikpapan",
+        lat: -1.2741,
+        lng: 116.8422,
+        vehicles: ["Mobil", "Motor"],
+        isFast: true,
+        powerKw: 100,
+        connectors: ["CCS2 DC", "Type 2 AC", "Colokan PLN / SPLU"],
+        motorBrands: ["Polytron (Fox-R / Fox-S / Fox-500)", "MAKA (Cavalry)", "Gesits"],
+        hours: "24 Jam",
+        status: "Aktif",
+        notes: "Mendukung perjalanan menuju kawasan Nusantara (IKN)."
+      }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    let appConfig = { ...DEFAULT_CONFIG };
+    let allStations = [];
+    let filteredStations = [];
+    let userLocation = null;
+    let quickFastOnly = false;
+    let map = null;
+    let markersLayer = null;
+    let userMarker = null;
+
+    const STORAGE_KEYS = {
+      STATIONS: "evcharge_id_stations_v1",
+      CONFIG: "evcharge_id_config_v1"
+    };
+
+    // =========================================================================
+    // 3. INITIALIZATION & DATA SYNC
+    // =========================================================================
+    document.addEventListener("DOMContentLoaded", async () => {
+      lucide.createIcons();
+      loadLocalState();
+      applyConfigToUI();
+      initMap();
+      populateFilterDropdowns();
+      applyFilters();
+
+      // Bind live search
+      document.getElementById("searchInput").addEventListener("input", () => applyFilters());
+
+      // Sync from Cloud if configured
+      if (appConfig.gasUrl && appConfig.gasUrl.startsWith("http")) {
+        await fetchCloudData();
+      }
+    });
+
+    function loadLocalState() {
+      try {
+        const savedCfg = localStorage.getItem(STORAGE_KEYS.CONFIG);
+        if (savedCfg) {
+          appConfig = { ...DEFAULT_CONFIG, ...JSON.parse(savedCfg) };
+        }
+        const savedStations = localStorage.getItem(STORAGE_KEYS.STATIONS);
+        if (savedStations) {
+          const parsed = JSON.parse(savedStations);
+          allStations = Array.isArray(parsed) && parsed.length > 0 ? parsed : [...INITIAL_STATIONS];
+        } else {
+          allStations = [...INITIAL_STATIONS];
+        }
+      } catch (e) {
+        allStations = [...INITIAL_STATIONS];
+      }
+    }
+
+    async function fetchCloudData() {
+      try {
+        const res = await fetch(`${appConfig.gasUrl}?action=getData`);
+        const json = await res.json();
+        if (json && json.status === "ok") {
+          if (json.config) {
+            appConfig = { ...appConfig, ...json.config };
+            localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(appConfig));
+            applyConfigToUI();
+          }
+          if (Array.isArray(json.stations) && json.stations.length > 0) {
+            allStations = json.stations;
+            localStorage.setItem(STORAGE_KEYS.STATIONS, JSON.stringify(allStations));
+            populateFilterDropdowns();
+            applyFilters();
+          }
+        }
+      } catch (err) {
+        console.warn("Cloud sync skipped:", err);
+      }
+    }
+
+    function applyConfigToUI() {
+      document.getElementById("appTitle").textContent = appConfig.appTitle || DEFAULT_CONFIG.appTitle;
+      document.getElementById("appSubtitle").textContent = appConfig.appSubtitle || DEFAULT_CONFIG.appSubtitle;
+
+      const banner = document.getElementById("announcementBanner");
+      if (appConfig.announcement && appConfig.announcement.trim() !== "") {
+        document.getElementById("announcementText").textContent = appConfig.announcement;
+        banner.classList.remove("hidden");
+      } else {
+        banner.classList.add("hidden");
+      }
+
+      // Render Map Legend
+      const legendContainer = document.getElementById("mapLegendItems");
+      legendContainer.innerHTML = appConfig.operators.map(op => `
+        <div class="flex items-center gap-1.5 truncate">
+          <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${op.color}"></span>
+          <span class="truncate">${op.name}</span>
+        </div>
+      `).join("");
+    }
+
+    // =========================================================================
+    // 4. MAP & GEOLOCATION (HAVERSINE)
+    // =========================================================================
+    function initMap() {
+      map = L.map("map", { zoomControl: false }).setView(
+        [appConfig.defaultLat, appConfig.defaultLng],
+        appConfig.defaultZoom
+      );
+
+      L.control.zoom({ position: "topright" }).addTo(map);
+
+      L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+        attribution: '&copy; OpenStreetMap &copy; CARTO',
+        maxZoom: 19
+      }).addTo(map);
+
+      markersLayer = L.layerGroup().addTo(map);
+    }
+
+    function getOperatorColor(operatorName) {
+      const found = appConfig.operators.find(o => o.name.toLowerCase() === operatorName.toLowerCase());
+      return found ? found.color : "#16365d";
+    }
+
+    function createPinIcon(color, isFast) {
+      return L.divIcon({
+        className: "custom-ev-pin",
+        html: `
+          <div style="background:${color}; width:32px; height:32px; border-radius:9999px; border:3px solid #ffffff; box-shadow:0 4px 12px rgba(15,23,42,0.3); display:flex; align-items:center; justify-content:center; color:#fff; font-weight:800; font-size:13px;">
+            ${isFast ? "⚡" : "🔌"}
+          </div>
+        `,
+        iconSize: [32, 32],
+        iconAnchor: [16, 16],
+        popupAnchor: [0, -16]
+      });
+    }
+
+    function detectUserLocation() {
+      const btn = document.getElementById("btnNearMe");
+      const label = document.getElementById("nearMeLabel");
+
+      if (!navigator.geolocation) {
+        alert("Browser Anda tidak mendukung deteksi lokasi GPS.");
+        return;
+      }
+
+      label.textContent = "Mencari GPS...";
+      btn.disabled = true;
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          userLocation = {
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude
+          };
+          label.textContent = "Terdekat Aktif";
+          btn.disabled = false;
+          document.getElementById("gpsStatusBadge").classList.remove("hidden");
+
+          if (userMarker) map.removeLayer(userMarker);
+          userMarker = L.circleMarker([userLocation.lat, userLocation.lng], {
+            radius: 9,
+            fillColor: "#2563eb",
+            color: "#ffffff",
+            weight: 3,
+            fillOpacity: 1
+          }).addTo(map).bindPopup("<strong>Lokasi Anda Saat Ini</strong>");
+
+          map.setView([userLocation.lat, userLocation.lng], 12);
+          applyFilters();
+        },
+        (err) => {
+          label.textContent = "Lokasi Terdekat";
+          btn.disabled = false;
+          alert("Gagal mengakses GPS. Pastikan izin lokasi diaktifkan di browser Anda.");
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    function calculateHaversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    }
+
+    // =========================================================================
+    // 5. FILTERING & RENDERING
+    // =========================================================================
+    function populateFilterDropdowns() {
+      const brandSel = document.getElementById("filterBrand");
+      const opSel = document.getElementById("filterOperator");
+      const connSel = document.getElementById("filterConnector");
+      const regSel = document.getElementById("filterRegion");
+
+      brandSel.innerHTML = `<option value="all">Semua Merk Motor</option>` +
+        appConfig.motorBrands.map(b => `<option value="${b}">${b}</option>`).join("");
+
+      opSel.innerHTML = `<option value="all">Semua Sumber (ChargeIn, Starvo, dll)</option>` +
+        appConfig.operators.map(o => `<option value="${o.name}">${o.name}</option>`).join("");
+
+      connSel.innerHTML = `<option value="all">Semua Tipe Charger</option>` +
+        appConfig.connectors.map(c => `<option value="${c}">${c}</option>`).join("");
+
+      const regions = [...new Set(allStations.map(s => s.region).filter(Boolean))].sort();
+      regSel.innerHTML = `<option value="all">Seluruh Indonesia</option>` +
+        regions.map(r => `<option value="${r}">${r}</option>`).join("");
+    }
+
+    function toggleFilterDrawer() {
+      document.getElementById("advancedFilterPanel").classList.toggle("hidden");
+    }
+
+    function toggleQuickFilter(type) {
+      if (type === "fastOnly") {
+        quickFastOnly = !quickFastOnly;
+        const chip = document.getElementById("chip-fastOnly");
+        chip.classList.toggle("bg-navy-800", quickFastOnly);
+        chip.classList.toggle("text-white", quickFastOnly);
+        chip.classList.toggle("border-navy-800", quickFastOnly);
+      }
+      applyFilters();
+    }
+
+    function toggleQuickOperator(opName) {
+      const opSel = document.getElementById("filterOperator");
+      opSel.value = opSel.value === opName ? "all" : opName;
+      updateQuickChipStates();
+      applyFilters();
+    }
+
+    function updateQuickChipStates() {
+      const currentOp = document.getElementById("filterOperator").value;
+      const mapChips = {
+        "MAKA Fast Charging": "chip-op-maka",
+        "Polytron Fast Charging": "chip-op-polytron",
+        "ChargeIn": "chip-op-chargein",
+        "Starvo SPKLU": "chip-op-starvo",
+        "PLN SPKLU": "chip-op-pln"
+      };
+      Object.entries(mapChips).forEach(([op, id]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const active = currentOp === op;
+        el.classList.toggle("bg-navy-800", active);
+        el.classList.toggle("text-white", active);
+        el.classList.toggle("border-navy-800", active);
+      });
+    }
+
+    function resetAllFilters() {
+      document.getElementById("searchInput").value = "";
+      document.getElementById("filterVehicle").value = "all";
+      document.getElementById("filterBrand").value = "all";
+      document.getElementById("filterOperator").value = "all";
+      document.getElementById("filterConnector").value = "all";
+      document.getElementById("filterRegion").value = "all";
+      quickFastOnly = false;
+      const fastChip = document.getElementById("chip-fastOnly");
+      fastChip.classList.remove("bg-navy-800", "text-white", "border-navy-800");
+      updateQuickChipStates();
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const veh = document.getElementById("filterVehicle").value;
+      const brand = document.getElementById("filterBrand").value;
+      const op = document.getElementById("filterOperator").value;
+      const conn = document.getElementById("filterConnector").value;
+      const reg = document.getElementById("filterRegion").value;
+
+      updateQuickChipStates();
+
+      let activeCount = 0;
+      if (quickFastOnly) activeCount++;
+      if (veh !== "all") activeCount++;
+      if (brand !== "all") activeCount++;
+      if (op !== "all") activeCount++;
+      if (conn !== "all") activeCount++;
+      if (reg !== "all") activeCount++;
+
+      const badge = document.getElementById("activeFilterBadge");
+      badge.textContent = activeCount;
+      badge.classList.toggle("hidden", activeCount === 0);
+
+      let result = allStations.map(st => {
+        const distanceKm = userLocation
+          ? calculateHaversineKm(userLocation.lat, userLocation.lng, st.lat, st.lng)
+          : null;
+        return { ...st, distanceKm };
+      }).filter(st => {
+        if (quickFastOnly && !st.isFast) return false;
+        if (veh !== "all" && !(st.vehicles || []).includes(veh)) return false;
+        if (brand !== "all" && !(st.motorBrands || []).includes(brand)) return false;
+        if (op !== "all" && st.operator !== op) return false;
+        if (conn !== "all" && !(st.connectors || []).includes(conn)) return false;
+        if (reg !== "all" && st.region !== reg) return false;
+
+        if (q) {
+          const hay = [
+            st.name, st.operator, st.city, st.region, st.address,
+            ...(st.connectors || []), ...(st.motorBrands || [])
+          ].join(" ").toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (userLocation) {
+        result.sort((a, b) => (a.distanceKm ?? 99999) - (b.distanceKm ?? 99999));
+      }
+
+      filteredStations = result;
+      renderStationCards();
+      renderMapMarkers();
+    }
+
+    function renderStationCards() {
+      const container = document.getElementById("stationListContainer");
+      document.getElementById("stationCount").textContent = filteredStations.length;
+      document.getElementById("mobCount").textContent = filteredStations.length;
+
+      if (filteredStations.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-12 px-4 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+            <i data-lucide="search-x" class="w-10 h-10 text-slate-400 mx-auto mb-2"></i>
+            <h3 class="text-sm font-bold text-slate-800">Tidak Ada Titik Ditemukan</h3>
+            <p class="text-xs text-slate-500 mt-1">Coba ubah kata kunci pencarian atau reset filter untuk melihat seluruh stasiun di Indonesia.</p>
+            <button onclick="resetAllFilters()" class="mt-3 px-4 py-2 rounded-xl bg-navy-800 text-white text-xs font-bold">Reset Filter</button>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      container.innerHTML = filteredStations.map(st => {
+        const opColor = getOperatorColor(st.operator);
+        const distBadge = st.distanceKm !== null
+          ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-mono text-[11px] font-bold">${st.distanceKm.toFixed(1)} km</span>`
+          : "";
+
+        const statusColor = st.status === "Aktif"
+          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+          : "bg-amber-50 text-amber-700 border-amber-200";
+
+        return `
+          <article onclick="focusStation('${st.id}')" class="group bg-white border border-slate-200 hover:border-navy-800 rounded-2xl p-4 shadow-2xs hover:shadow-md transition cursor-pointer">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold text-white" style="background:${opColor}">
+                  ${st.operator}
+                </span>
+                ${st.isFast ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">⚡ Fast ${st.powerKw} kW</span>` : ""}
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${distBadge}
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusColor}">${st.status || "Aktif"}</span>
+              </div>
+            </div>
+
+            <h3 class="text-sm font-extrabold text-slate-900 group-hover:text-navy-800 mt-2.5 leading-snug">${st.name}</h3>
+            <p class="text-xs text-slate-500 mt-1 line-clamp-2">${st.address}</p>
+
+            <!-- Connectors -->
+            <div class="flex flex-wrap gap-1.5 mt-3">
+              ${(st.connectors || []).map(c => `
+                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-semibold border border-slate-200/80">${c}</span>
+              `).join("")}
+            </div>
+
+            <!-- Motor Brands -->
+            ${(st.motorBrands && st.motorBrands.length) ? `
+              <div class="mt-2.5 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                <div class="text-[11px] text-slate-500 truncate">
+                  <span class="font-semibold text-slate-700">Motor:</span> ${st.motorBrands.slice(0, 3).join(", ")}${st.motorBrands.length > 3 ? ` +${st.motorBrands.length - 3}` : ""}
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button onclick="event.stopPropagation(); openDetailModal('${st.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-navy-800 text-[11px] font-bold transition">
+                    Detail
+                  </button>
+                  <a href="https://www.google.com/maps/dir/?api=1&destination=${st.lat},${st.lng}" target="_blank" onclick="event.stopPropagation()" class="p-1.5 rounded-lg bg-navy-800 hover:bg-navy-700 text-white transition" title="Rute Google Maps">
+                    <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
+                  </a>
+                </div>
+              </div>
+            ` : ""}
+          </article>
+        `;
+      }).join("");
+
+      lucide.createIcons();
+    }
+
+    function renderMapMarkers() {
+      markersLayer.clearLayers();
+      filteredStations.forEach(st => {
+        const color = getOperatorColor(st.operator);
+        const marker = L.marker([st.lat, st.lng], {
+          icon: createPinIcon(color, st.isFast)
+        });
+
+        marker.bindPopup(`
+          <div style="min-width:210px">
+            <div style="font-size:10px; font-weight:800; color:${color}; text-transform:uppercase; letter-spacing:0.04em;">${st.operator}</div>
+            <div style="font-size:13px; font-weight:800; color:#0f172a; margin-top:2px;">${st.name}</div>
+            <div style="font-size:11px; color:#64748b; margin-top:3px;">${st.address}</div>
+            <div style="margin-top:8px; display:flex; gap:6px;">
+              <button onclick="openDetailModal('${st.id}')" style="flex:1; padding:6px 10px; background:#f1f5f9; color:#16365d; border:none; border-radius:8px; font-size:11px; font-weight:700; cursor:pointer;">Detail</button>
+              <a href="https://www.google.com/maps/dir/?api=1&destination=${st.lat},${st.lng}" target="_blank" style="flex:1; padding:6px 10px; background:#16365d; color:#fff; text-align:center; text-decoration:none; border-radius:8px; font-size:11px; font-weight:700;">Rute</a>
+            </div>
+          </div>
+        `);
+
+        markersLayer.addLayer(marker);
+      });
+    }
+
+    function focusStation(id) {
+      const st = filteredStations.find(s => s.id === id);
+      if (!st) return;
+      if (window.innerWidth < 1024) {
+        switchMobileView("map");
+      }
+      setTimeout(() => {
+        map.invalidateSize();
+        map.setView([st.lat, st.lng], 15);
+      }, 100);
+    }
+
+    // =========================================================================
+    // 6. SYNC LIVE INDONESIA (OPENCHARGEMAP PUBLIC FEED)
+    // =========================================================================
+    async function syncOpenChargeMap() {
+      const btn = document.getElementById("btnSyncOCM");
+      btn.disabled = true;
+      btn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Syncing...</span>`;
+      lucide.createIcons();
+
+      try {
+        const url = "https://api.openchargemap.io/v3/poi/?output=json&countrycode=ID&maxresults=40&compact=true&verbose=false";
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (Array.isArray(data)) {
+          const existingIds = new Set(allStations.map(s => s.id));
+          let added = 0;
+
+          data.forEach(item => {
+            const ocmId = `ocm-${item.ID}`;
+            if (existingIds.has(ocmId) || !item.AddressInfo) return;
+
+            const title = item.AddressInfo.Title || "SPKLU Indonesia";
+            const isFast = (item.Connections || []).some(c => (c.PowerKW || 0) >= 22);
+            const maxKw = Math.max(7, ...(item.Connections || []).map(c => c.PowerKW || 7));
+
+            let operator = "PLN SPKLU";
+            const lowerTitle = title.toLowerCase();
+            if (lowerTitle.includes("starvo")) operator = "Starvo SPKLU";
+            else if (lowerTitle.includes("charge.in") || lowerTitle.includes("chargein")) operator = "ChargeIn";
+            else if (lowerTitle.includes("polytron")) operator = "Polytron Fast Charging";
+            else if (lowerTitle.includes("maka")) operator = "MAKA Fast Charging";
+
+            allStations.push({
+              id: ocmId,
+              name: title,
+              operator,
+              region: item.AddressInfo.StateOrProvince || "Indonesia",
+              city: item.AddressInfo.Town || "Indonesia",
+              address: [item.AddressInfo.AddressLine1, item.AddressInfo.Town, item.AddressInfo.StateOrProvince].filter(Boolean).join(", "),
+              lat: item.AddressInfo.Latitude,
+              lng: item.AddressInfo.Longitude,
+              vehicles: ["Mobil", "Motor"],
+              isFast,
+              powerKw: maxKw,
+              connectors: isFast ? ["CCS2 DC", "Type 2 AC"] : ["Type 2 AC", "Colokan PLN / SPLU"],
+              motorBrands: ["Polytron (Fox-R / Fox-S / Fox-500)", "ALVA (One / Cervo / N3)", "Gesits"],
+              hours: "24 Jam",
+              status: "Aktif",
+              notes: "Data tersinkronisasi dari jaringan OpenChargeMap Indonesia."
+            });
+            added++;
+          });
+
+          populateFilterDropdowns();
+          applyFilters();
+          alert(`Sinkronisasi selesai! Berhasil menambahkan ${added} titik SPKLU Indonesia.`);
+        }
+      } catch (e) {
+        alert("Gagal terhubung ke server OpenChargeMap. Menggunakan database lokal & cloud.");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span>Sync Live ID</span>`;
+        lucide.createIcons();
+      }
+    }
+
+    // =========================================================================
+    // 7. MODALS & MOBILE SWITCHER
+    // =========================================================================
+    function openDetailModal(id) {
+      const st = allStations.find(s => s.id === id);
+      if (!st) return;
+
+      const opColor = getOperatorColor(st.operator);
+      const badge = document.getElementById("modalOperatorBadge");
+      badge.textContent = st.operator;
+      badge.style.backgroundColor = opColor;
+      badge.style.color = "#ffffff";
+
+      document.getElementById("modalTitle").textContent = st.name;
+      document.getElementById("modalAddress").textContent = `${st.address} (${st.city}, ${st.region})`;
+      document.getElementById("modalPower").textContent = `${st.powerKw} kW`;
+      document.getElementById("modalSpeed").textContent = st.isFast ? "Fast Charging" : "Regular AC";
+      document.getElementById("modalStatus").textContent = st.status || "Aktif";
+      document.getElementById("modalNotes").textContent = `${st.hours || "24 Jam"} — ${st.notes || "Tersedia untuk pengisian kendaraan listrik."}`;
+
+      document.getElementById("modalConnectors").innerHTML = (st.connectors || []).map(c =>
+        `<span class="px-2.5 py-1 rounded-lg bg-navy-50 text-navy-800 border border-navy-200 text-xs font-bold">${c}</span>`
+      ).join("");
+
+      document.getElementById("modalBrands").innerHTML = (st.motorBrands || []).map(b =>
+        `<span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold">${b}</span>`
+      ).join("") || `<span class="text-xs text-slate-500">Khusus Mobil Listrik</span>`;
+
+      document.getElementById("modalGmapsLink").href = `https://www.google.com/maps/dir/?api=1&destination=${st.lat},${st.lng}`;
+      document.getElementById("detailModal").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function closeDetailModal() {
+      document.getElementById("detailModal").classList.add("hidden");
+    }
+
+    function openCompatibilityModal() {
+      document.getElementById("compatModal").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function closeCompatibilityModal() {
+      document.getElementById("compatModal").classList.add("hidden");
+    }
+
+    function switchMobileView(view) {
+      const listPanel = document.getElementById("listPanel");
+      const mapPanel = document.getElementById("mapPanel");
+      const btnList = document.getElementById("mobBtnList");
+      const btnMap = document.getElementById("mobBtnMap");
+
+      if (view === "map") {
+        listPanel.classList.add("hidden");
+        mapPanel.classList.remove("hidden");
+        mapPanel.classList.add("block", "w-full");
+        btnMap.classList.add("bg-white", "text-navy-800");
+        btnMap.classList.remove("text-white/85");
+        btnList.classList.remove("bg-white", "text-navy-800");
+        btnList.classList.add("text-white/85");
+        setTimeout(() => map.invalidateSize(), 100);
+      } else {
+        mapPanel.classList.add("hidden");
+        listPanel.classList.remove("hidden");
+        btnList.classList.add("bg-white", "text-navy-800");
+        btnList.classList.remove("text-white/85");
+        btnMap.classList.remove("bg-white", "text-navy-800");
+        btnMap.classList.add("text-white/85");
+      }
+    }
+  </script>
+</body>
+</html>
